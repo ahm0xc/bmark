@@ -51,6 +51,20 @@ bmark add example.com          # https:// is added for you
 If the page can't be reached, the bookmark is still saved, just without
 them. Adding a URL you already have is refused.
 
+### Add a note
+
+The page's own description is often a slogan. A note in your own words
+says what the thing is for, which is what you will remember later:
+
+```sh
+bmark add https://chainos.run --note "n8n alternative I can host myself"
+bmark note 2 "n8n alternative I can host myself"    # set or replace later
+bmark note 2 ""                                      # remove the note
+```
+
+`-n` is short for `--note`. The note is shown by `bmark show`, included in
+`--json` output, and searched by `bmark search`.
+
 A URL without a scheme is assumed to be `https`. For a local dev server,
 type the scheme yourself: `bmark add http://localhost:3000`.
 
@@ -72,6 +86,18 @@ terminal; a bookmark with no title shows `—`.
 
 Color is also turned off when the `NO_COLOR` environment variable is set.
 
+### Search bookmarks
+
+```sh
+bmark search workflow              # or: bmark find workflow
+bmark search n8n self-hosted       # must contain both words
+```
+
+Prints the bookmarks whose title, description, note or URL contains every
+word you give, as the same table `bmark ls` prints. Upper and lower case are
+treated the same, and a word matches inside longer words: `flow` finds
+`workflow`. `--json` and `--color` work as they do for `bmark ls`.
+
 ### Show one bookmark
 
 ```sh
@@ -83,6 +109,8 @@ bmark show 2
 https://chainos.run
 
 A lightweight n8n alternative, live as ChainOS Cloud at app.chainos.run or hosted by you. ...
+
+Note: n8n alternative I can host myself
 
 Added 30 Dec 2026 13:18 (5m ago)
 ```
@@ -109,8 +137,16 @@ bmark ls --json | jq -r '.[].url'            # every URL, one per line
 bmark ls --json | jq '.[] | select(.url | contains("github.com"))'
 ```
 
-Each entry has `id`, `url`, `added_at` (UTC), and `title` and `description`
-when they are known. An empty list prints `[]`.
+`bmark search --json` prints the matching bookmarks in the same format, so
+a script or an AI agent can look something up without reading the whole
+list:
+
+```sh
+bmark search screenshot --json | jq -r '.[].url'
+```
+
+Each entry has `id`, `url`, `added_at` (UTC), and `title`, `description`
+and `note` when the bookmark has them. An empty list prints `[]`.
 
 ## Settings
 
@@ -151,10 +187,14 @@ the network.
 
 ```
 bmark add <url>               save a URL
+      --note <text>           attach a note in your own words (also: -n)
+bmark note <id|url> <text>    set a bookmark's note; "" removes it
 bmark rm <id|url>             remove a bookmark (also: remove)
 bmark list                    show saved bookmarks as a table (also: ls)
       --color[=WHEN]          auto (default), always, never
       --json                  print a JSON array instead
+bmark search <words>          list bookmarks containing every word (also: find)
+                              takes --color and --json like list
 bmark show <id|url>           show one bookmark in full
 bmark config                  show settings
 bmark config auto-meta on|off
