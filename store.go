@@ -115,6 +115,33 @@ func (s *Store) Get(target string) (Bookmark, error) {
 	return s.Bookmarks[i], nil
 }
 
+// Search returns the bookmarks that contain every word of query in their
+// title, description or URL, ignoring case, in the order they were added.
+func (s *Store) Search(query string) []Bookmark {
+	words := strings.Fields(strings.ToLower(query))
+	var out []Bookmark
+	for _, b := range s.Bookmarks {
+		if containsAll(strings.ToLower(b.searchText()), words) {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// searchText is the text of a bookmark that Search looks through.
+func (b Bookmark) searchText() string {
+	return b.Title + "\n" + b.Description + "\n" + b.URL
+}
+
+func containsAll(text string, words []string) bool {
+	for _, w := range words {
+		if !strings.Contains(text, w) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Store) Remove(target string) (Bookmark, error) {
 	i, err := s.find(target)
 	if err != nil {

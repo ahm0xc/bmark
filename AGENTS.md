@@ -9,7 +9,7 @@ bookmark manager written in Go. User-facing documentation is in
 | File | Purpose |
 |---|---|
 | `main.go` | Command dispatch, help text, flag parsing |
-| `store.go` | Bookmark storage: load, save, add, remove, lookup |
+| `store.go` | Bookmark storage: load, save, add, remove, lookup, search |
 | `meta.go` | Fetching a page and extracting its title and description |
 | `config.go` | User settings and the `config` command |
 | `list.go` | Table and detail rendering, color and terminal width |

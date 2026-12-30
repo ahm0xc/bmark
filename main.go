@@ -19,6 +19,9 @@ Usage:
   bmark list               show saved bookmarks as a table (also: ls)
       --color[=WHEN]       color the table: auto (default), always, never
       --json               print the bookmarks as a JSON array instead
+  bmark search <words>     list the bookmarks whose title, description or
+                           URL contains every word (also: find)
+                           takes the same --color and --json options
   bmark show <id|url>      show one bookmark in full
   bmark config             show settings
   bmark config auto-meta on|off
@@ -48,7 +51,7 @@ func run(args []string) error {
 	case "version", "-v", "--version":
 		fmt.Println("bmark", version)
 		return nil
-	case "add", "remove", "rm", "list", "ls", "show", "config":
+	case "add", "remove", "rm", "list", "ls", "search", "find", "show", "config":
 	default:
 		return fmt.Errorf("unknown command %q (run 'bmark help')", cmd)
 	}
@@ -106,31 +109,25 @@ func run(args []string) error {
 		fmt.Printf("Removed [%d] %s\n", b.ID, b.URL)
 
 	case "list", "ls":
-		when, asJSON, err := listFlags(rest)
+		words, when, asJSON, err := listFlags(rest)
 		if err != nil {
 			return err
 		}
-		if asJSON {
-			bs := store.Bookmarks
-			if bs == nil {
-				bs = []Bookmark{} // print [] rather than null
-			}
-			enc := json.NewEncoder(os.Stdout)
-			enc.SetIndent("", "  ")
-			return enc.Encode(bs)
+		if len(words) > 0 {
+			return fmt.Errorf("usage: bmark list [--json] [--color[=auto|always|never]]")
 		}
-		if len(store.Bookmarks) == 0 {
-			fmt.Println("No bookmarks yet. Add one with: bmark add <url>")
-			return nil
+		return printBookmarks(store.Bookmarks, when, asJSON, "No bookmarks yet. Add one with: bmark add <url>")
+
+	case "search", "find":
+		words, when, asJSON, err := listFlags(rest)
+		if err != nil {
+			return err
 		}
-		width, color := stdoutStyle()
-		switch when {
-		case "always":
-			color = true
-		case "never":
-			color = false
+		if len(words) == 0 {
+			return fmt.Errorf("usage: bmark search <words> [--json] [--color[=auto|always|never]]")
 		}
-		printTable(os.Stdout, store.Bookmarks, time.Now(), width, color)
+		query := strings.Join(words, " ")
+		return printBookmarks(store.Search(query), when, asJSON, fmt.Sprintf("No bookmarks match %q.", query))
 
 	case "show":
 		if len(rest) != 1 {
@@ -156,10 +153,36 @@ func printMeta(indent string, b Bookmark) {
 	}
 }
 
-// listFlags parses the list command's arguments: --json, and --color,
-// --color=WHEN or --color WHEN, where WHEN is auto, always or never.
-// Bare --color means always.
-func listFlags(args []string) (when string, asJSON bool, err error) {
+// printBookmarks prints bookmarks as a table, or as a JSON array when
+// asJSON is set. An empty table is replaced by the message in empty.
+func printBookmarks(bs []Bookmark, when string, asJSON bool, empty string) error {
+	if asJSON {
+		if bs == nil {
+			bs = []Bookmark{} // print [] rather than null
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(bs)
+	}
+	if len(bs) == 0 {
+		fmt.Println(empty)
+		return nil
+	}
+	width, color := stdoutStyle()
+	switch when {
+	case "always":
+		color = true
+	case "never":
+		color = false
+	}
+	printTable(os.Stdout, bs, time.Now(), width, color)
+	return nil
+}
+
+// listFlags parses the arguments of the list and search commands: --json,
+// and --color, --color=WHEN or --color WHEN, where WHEN is auto, always or
+// never. Bare --color means always. Everything else is returned as words.
+func listFlags(args []string) (words []string, when string, asJSON bool, err error) {
 	when = "auto"
 	for i := 0; i < len(args); i++ {
 		a := strings.TrimPrefix(args[i], "-") // accept -color and --color
@@ -168,19 +191,24 @@ func listFlags(args []string) (when string, asJSON bool, err error) {
 			asJSON = true
 		case a == "-color":
 			when = "always"
-			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+			if i+1 < len(args) && isColorWhen(args[i+1]) {
 				i++
 				when = args[i]
 			}
 		case strings.HasPrefix(a, "-color="):
 			when = strings.TrimPrefix(a, "-color=")
+			if !isColorWhen(when) {
+				return nil, "", false, fmt.Errorf("--color must be auto, always or never, not %q", when)
+			}
+		case strings.HasPrefix(args[i], "-") && len(args[i]) > 1:
+			return nil, "", false, fmt.Errorf("unknown option %q (options: --json, --color[=auto|always|never])", args[i])
 		default:
-			return "", false, fmt.Errorf("usage: bmark list [--json] [--color[=auto|always|never]]")
+			words = append(words, args[i])
 		}
 	}
-	switch when {
-	case "auto", "always", "never":
-		return when, asJSON, nil
-	}
-	return "", false, fmt.Errorf("--color must be auto, always or never, not %q", when)
+	return words, when, asJSON, nil
+}
+
+func isColorWhen(s string) bool {
+	return s == "auto" || s == "always" || s == "never"
 }

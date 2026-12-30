@@ -72,6 +72,18 @@ terminal; a bookmark with no title shows `—`.
 
 Color is also turned off when the `NO_COLOR` environment variable is set.
 
+### Search bookmarks
+
+```sh
+bmark search workflow              # or: bmark find workflow
+bmark search n8n self-hosted       # must contain both words
+```
+
+Prints the bookmarks whose title, description or URL contains every word
+you give, as the same table `bmark ls` prints. Upper and lower case are
+treated the same, and a word matches inside longer words: `flow` finds
+`workflow`. `--json` and `--color` work as they do for `bmark ls`.
+
 ### Show one bookmark
 
 ```sh
@@ -107,6 +119,14 @@ the next one you add gets a new number.
 ```sh
 bmark ls --json | jq -r '.[].url'            # every URL, one per line
 bmark ls --json | jq '.[] | select(.url | contains("github.com"))'
+```
+
+`bmark search --json` prints the matching bookmarks in the same format, so
+a script or an AI agent can look something up without reading the whole
+list:
+
+```sh
+bmark search screenshot --json | jq -r '.[].url'
 ```
 
 Each entry has `id`, `url`, `added_at` (UTC), and `title` and `description`
@@ -155,6 +175,8 @@ bmark rm <id|url>             remove a bookmark (also: remove)
 bmark list                    show saved bookmarks as a table (also: ls)
       --color[=WHEN]          auto (default), always, never
       --json                  print a JSON array instead
+bmark search <words>          list bookmarks containing every word (also: find)
+                              takes --color and --json like list
 bmark show <id|url>           show one bookmark in full
 bmark config                  show settings
 bmark config auto-meta on|off
