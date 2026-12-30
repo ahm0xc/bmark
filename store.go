@@ -95,17 +95,34 @@ func (s *Store) Add(raw string) (*Bookmark, error) {
 	return &s.Bookmarks[len(s.Bookmarks)-1], nil
 }
 
-// Remove deletes the bookmark matching target, which is an id or a URL.
-func (s *Store) Remove(target string) (Bookmark, error) {
+// find returns the index of the bookmark matching target (an id or a URL).
+func (s *Store) find(target string) (int, error) {
 	id, idErr := strconv.Atoi(target)
 	u := withScheme(target)
 	for i, b := range s.Bookmarks {
 		if (idErr == nil && b.ID == id) || b.URL == u {
-			s.Bookmarks = append(s.Bookmarks[:i], s.Bookmarks[i+1:]...)
-			return b, nil
+			return i, nil
 		}
 	}
-	return Bookmark{}, fmt.Errorf("no bookmark matches %q", target)
+	return 0, fmt.Errorf("no bookmark matches %q", target)
+}
+
+func (s *Store) Get(target string) (Bookmark, error) {
+	i, err := s.find(target)
+	if err != nil {
+		return Bookmark{}, err
+	}
+	return s.Bookmarks[i], nil
+}
+
+func (s *Store) Remove(target string) (Bookmark, error) {
+	i, err := s.find(target)
+	if err != nil {
+		return Bookmark{}, err
+	}
+	b := s.Bookmarks[i]
+	s.Bookmarks = append(s.Bookmarks[:i], s.Bookmarks[i+1:]...)
+	return b, nil
 }
 
 // withScheme assumes https when no scheme is given (chainos.run, localhost:3000).

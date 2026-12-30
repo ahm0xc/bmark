@@ -3,8 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
-	"strconv"
-	"strings"
+	"time"
 )
 
 const usage = `bmark - save bookmarks locally
@@ -12,7 +11,8 @@ const usage = `bmark - save bookmarks locally
 Usage:
   bmark add <url>          save a URL
   bmark rm <id|url>        remove a bookmark by its id or URL (also: remove)
-  bmark list               show saved bookmarks (also: ls)
+  bmark list               show saved bookmarks as a table (also: ls)
+  bmark show <id|url>      show one bookmark in full
   bmark config             show settings
   bmark config auto-meta on|off
                            fetch each new bookmark's title and description
@@ -37,7 +37,7 @@ func run(args []string) error {
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 		return nil
-	case "add", "remove", "rm", "list", "ls", "config":
+	case "add", "remove", "rm", "list", "ls", "show", "config":
 	default:
 		return fmt.Errorf("unknown command %q (run 'bmark help')", cmd)
 	}
@@ -99,11 +99,19 @@ func run(args []string) error {
 			fmt.Println("No bookmarks yet. Add one with: bmark add <url>")
 			return nil
 		}
-		width := len(strconv.Itoa(store.NextID - 1))
-		for _, b := range store.Bookmarks {
-			fmt.Printf("%*d  %s\n", width, b.ID, b.URL)
-			printMeta(strings.Repeat(" ", width+2), b)
+		width, color := stdoutStyle()
+		printTable(os.Stdout, store.Bookmarks, time.Now(), width, color)
+
+	case "show":
+		if len(rest) != 1 {
+			return fmt.Errorf("usage: bmark show <id|url>")
 		}
+		b, err := store.Get(rest[0])
+		if err != nil {
+			return err
+		}
+		_, color := stdoutStyle()
+		printDetail(os.Stdout, b, time.Now(), color)
 	}
 	return nil
 }
