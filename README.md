@@ -148,6 +148,16 @@ bmark search screenshot --json | jq -r '.[].url'
 Each entry has `id`, `url`, `added_at` (UTC), and `title`, `description`
 and `note` when the bookmark has them. An empty list prints `[]`.
 
+## Use it with AI agents
+
+Let your coding agent (Claude Code, Codex, Cursor and others) run `bmark`
+for you: "bookmark this page", "what was that screenshot tool I saved?".
+Add the bundled [skill](skills/bmark/SKILL.md):
+
+```sh
+npx skills add ahm0xc/bmark -g
+```
+
 ## Settings
 
 ```sh

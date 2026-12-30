@@ -13,6 +13,7 @@ bookmark manager written in Go. User-facing documentation is in
 | `meta.go` | Fetching a page and extracting its title and description |
 | `config.go` | User settings and the `config` command |
 | `list.go` | Table and detail rendering, color and terminal width |
+| `skills/bmark/SKILL.md` | Agent skill that teaches AI agents to use the CLI; installed with `npx skills add ahm0xc/bmark` |
 
 Module path: `github.com/ahm0xc/bmark`. Dependencies are limited to
 `golang.org/x/net` (HTML parsing) and `golang.org/x/term` (terminal size).
@@ -29,7 +30,8 @@ go test ./...          # tests
   don't touch the real bookmarks in `~/.config/bmark/`. The settings file
   is read from the same folder as `BMARK_FILE`.
 - When a command, flag or default changes, update the help text in
-  `main.go` and the matching section of `README.md`.
+  `main.go`, the matching section of `README.md`, and
+  `skills/bmark/SKILL.md` if agents would use it differently.
 
 ## Releasing a new version
 
