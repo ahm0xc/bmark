@@ -14,9 +14,11 @@ import (
 )
 
 type Bookmark struct {
-	ID      int       `json:"id"`
-	URL     string    `json:"url"`
-	AddedAt time.Time `json:"added_at"`
+	ID          int       `json:"id"`
+	URL         string    `json:"url"`
+	Title       string    `json:"title,omitempty"`
+	Description string    `json:"description,omitempty"`
+	AddedAt     time.Time `json:"added_at"`
 }
 
 // Store is the whole bookmark collection, kept in a single JSON file.
@@ -60,31 +62,37 @@ func (s *Store) Save(path string) error {
 	if err != nil {
 		return err
 	}
+	return writeFileAtomic(path, append(data, '\n'))
+}
+
+// writeFileAtomic writes to a temp file and renames it into place.
+func writeFileAtomic(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
 }
 
-func (s *Store) Add(raw string) (Bookmark, error) {
+// Add appends a bookmark and returns a pointer to it inside the store.
+func (s *Store) Add(raw string) (*Bookmark, error) {
 	raw = withScheme(raw)
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme == "" || u.Host == "" {
-		return Bookmark{}, fmt.Errorf("%q is not a full URL (expected something like https://example.com)", raw)
+		return nil, fmt.Errorf("%q is not a full URL (expected something like https://example.com)", raw)
 	}
 	for _, b := range s.Bookmarks {
 		if b.URL == raw {
-			return Bookmark{}, fmt.Errorf("already bookmarked as [%d]", b.ID)
+			return nil, fmt.Errorf("already bookmarked as [%d]", b.ID)
 		}
 	}
 	b := Bookmark{ID: s.NextID, URL: raw, AddedAt: time.Now().UTC().Truncate(time.Second)}
 	s.NextID++
 	s.Bookmarks = append(s.Bookmarks, b)
-	return b, nil
+	return &s.Bookmarks[len(s.Bookmarks)-1], nil
 }
 
 // Remove deletes the bookmark matching target, which is an id or a URL.
