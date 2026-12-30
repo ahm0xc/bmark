@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -12,6 +13,7 @@ Usage:
   bmark add <url>          save a URL
   bmark rm <id|url>        remove a bookmark by its id or URL (also: remove)
   bmark list               show saved bookmarks as a table (also: ls)
+      --color[=WHEN]       color the table: auto (default), always, never
   bmark show <id|url>      show one bookmark in full
   bmark config             show settings
   bmark config auto-meta on|off
@@ -95,11 +97,21 @@ func run(args []string) error {
 		fmt.Printf("Removed [%d] %s\n", b.ID, b.URL)
 
 	case "list", "ls":
+		when, err := colorFlag(rest)
+		if err != nil {
+			return err
+		}
 		if len(store.Bookmarks) == 0 {
 			fmt.Println("No bookmarks yet. Add one with: bmark add <url>")
 			return nil
 		}
 		width, color := stdoutStyle()
+		switch when {
+		case "always":
+			color = true
+		case "never":
+			color = false
+		}
 		printTable(os.Stdout, store.Bookmarks, time.Now(), width, color)
 
 	case "show":
@@ -124,4 +136,30 @@ func printMeta(indent string, b Bookmark) {
 	if b.Description != "" {
 		fmt.Println(indent + b.Description)
 	}
+}
+
+// colorFlag parses the list command's arguments: --color, --color=WHEN or
+// --color WHEN, where WHEN is auto, always or never. Bare --color means always.
+func colorFlag(args []string) (string, error) {
+	when := "auto"
+	for i := 0; i < len(args); i++ {
+		a := strings.TrimPrefix(args[i], "-") // accept -color and --color
+		switch {
+		case a == "-color":
+			when = "always"
+			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+				i++
+				when = args[i]
+			}
+		case strings.HasPrefix(a, "-color="):
+			when = strings.TrimPrefix(a, "-color=")
+		default:
+			return "", fmt.Errorf("usage: bmark list [--color[=auto|always|never]]")
+		}
+	}
+	switch when {
+	case "auto", "always", "never":
+		return when, nil
+	}
+	return "", fmt.Errorf("--color must be auto, always or never, not %q", when)
 }
