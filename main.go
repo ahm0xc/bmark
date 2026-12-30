@@ -15,12 +15,15 @@ const usage = `bmark - save bookmarks locally
 
 Usage:
   bmark add <url>          save a URL
+      --note <text>        attach a note in your own words (also: -n)
+  bmark note <id|url> <text>
+                           set a bookmark's note; "" removes it
   bmark rm <id|url>        remove a bookmark by its id or URL (also: remove)
   bmark list               show saved bookmarks as a table (also: ls)
       --color[=WHEN]       color the table: auto (default), always, never
       --json               print the bookmarks as a JSON array instead
-  bmark search <words>     list the bookmarks whose title, description or
-                           URL contains every word (also: find)
+  bmark search <words>     list the bookmarks whose title, description, note
+                           or URL contains every word (also: find)
                            takes the same --color and --json options
   bmark show <id|url>      show one bookmark in full
   bmark config             show settings
@@ -51,7 +54,7 @@ func run(args []string) error {
 	case "version", "-v", "--version":
 		fmt.Println("bmark", version)
 		return nil
-	case "add", "remove", "rm", "list", "ls", "search", "find", "show", "config":
+	case "add", "note", "remove", "rm", "list", "ls", "search", "find", "show", "config":
 	default:
 		return fmt.Errorf("unknown command %q (run 'bmark help')", cmd)
 	}
@@ -70,13 +73,15 @@ func run(args []string) error {
 
 	switch cmd {
 	case "add":
-		if len(rest) != 1 {
-			return fmt.Errorf("usage: bmark add <url>")
-		}
-		b, err := store.Add(rest[0])
+		raw, note, err := addArgs(rest)
 		if err != nil {
 			return err
 		}
+		b, err := store.Add(raw)
+		if err != nil {
+			return err
+		}
+		b.Note = note
 		cfg, err := loadConfig(configPath(path))
 		if err != nil {
 			return err
@@ -94,6 +99,23 @@ func run(args []string) error {
 		}
 		fmt.Printf("Added [%d] %s\n", b.ID, b.URL)
 		printMeta("    ", *b)
+
+	case "note":
+		if len(rest) < 2 {
+			return fmt.Errorf("usage: bmark note <id|url> <text>   (\"\" removes the note)")
+		}
+		b, err := store.SetNote(rest[0], strings.Join(rest[1:], " "))
+		if err != nil {
+			return err
+		}
+		if err := store.Save(path); err != nil {
+			return err
+		}
+		if b.Note == "" {
+			fmt.Printf("Removed the note from [%d] %s\n", b.ID, b.URL)
+		} else {
+			fmt.Printf("Noted [%d] %s\n    Note: %s\n", b.ID, b.URL, b.Note)
+		}
 
 	case "remove", "rm":
 		if len(rest) != 1 {
@@ -143,13 +165,43 @@ func run(args []string) error {
 	return nil
 }
 
-// printMeta prints a bookmark's title and description, if it has them.
+// addArgs parses the add command's arguments: one URL, and optionally
+// --note TEXT, --note=TEXT or -n TEXT.
+func addArgs(args []string) (raw, note string, err error) {
+	usageErr := fmt.Errorf("usage: bmark add <url> [--note <text>]")
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--note" || a == "-note" || a == "-n":
+			if i+1 == len(args) {
+				return "", "", fmt.Errorf("%s needs the note's text after it", a)
+			}
+			i++
+			note = args[i]
+		case strings.HasPrefix(a, "--note="):
+			note = strings.TrimPrefix(a, "--note=")
+		case strings.HasPrefix(a, "-") || raw != "":
+			return "", "", usageErr
+		default:
+			raw = a
+		}
+	}
+	if raw == "" {
+		return "", "", usageErr
+	}
+	return raw, strings.TrimSpace(note), nil
+}
+
+// printMeta prints a bookmark's title, description and note, if it has them.
 func printMeta(indent string, b Bookmark) {
 	if b.Title != "" {
 		fmt.Println(indent + b.Title)
 	}
 	if b.Description != "" {
 		fmt.Println(indent + b.Description)
+	}
+	if b.Note != "" {
+		fmt.Println(indent + "Note: " + b.Note)
 	}
 }
 

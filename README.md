@@ -51,6 +51,20 @@ bmark add example.com          # https:// is added for you
 If the page can't be reached, the bookmark is still saved, just without
 them. Adding a URL you already have is refused.
 
+### Add a note
+
+The page's own description is often a slogan. A note in your own words
+says what the thing is for, which is what you will remember later:
+
+```sh
+bmark add https://chainos.run --note "n8n alternative I can host myself"
+bmark note 2 "n8n alternative I can host myself"    # set or replace later
+bmark note 2 ""                                      # remove the note
+```
+
+`-n` is short for `--note`. The note is shown by `bmark show`, included in
+`--json` output, and searched by `bmark search`.
+
 A URL without a scheme is assumed to be `https`. For a local dev server,
 type the scheme yourself: `bmark add http://localhost:3000`.
 
@@ -79,8 +93,8 @@ bmark search workflow              # or: bmark find workflow
 bmark search n8n self-hosted       # must contain both words
 ```
 
-Prints the bookmarks whose title, description or URL contains every word
-you give, as the same table `bmark ls` prints. Upper and lower case are
+Prints the bookmarks whose title, description, note or URL contains every
+word you give, as the same table `bmark ls` prints. Upper and lower case are
 treated the same, and a word matches inside longer words: `flow` finds
 `workflow`. `--json` and `--color` work as they do for `bmark ls`.
 
@@ -95,6 +109,8 @@ bmark show 2
 https://chainos.run
 
 A lightweight n8n alternative, live as ChainOS Cloud at app.chainos.run or hosted by you. ...
+
+Note: n8n alternative I can host myself
 
 Added 30 Dec 2026 13:18 (5m ago)
 ```
@@ -129,8 +145,8 @@ list:
 bmark search screenshot --json | jq -r '.[].url'
 ```
 
-Each entry has `id`, `url`, `added_at` (UTC), and `title` and `description`
-when they are known. An empty list prints `[]`.
+Each entry has `id`, `url`, `added_at` (UTC), and `title`, `description`
+and `note` when the bookmark has them. An empty list prints `[]`.
 
 ## Settings
 
@@ -171,6 +187,8 @@ the network.
 
 ```
 bmark add <url>               save a URL
+      --note <text>           attach a note in your own words (also: -n)
+bmark note <id|url> <text>    set a bookmark's note; "" removes it
 bmark rm <id|url>             remove a bookmark (also: remove)
 bmark list                    show saved bookmarks as a table (also: ls)
       --color[=WHEN]          auto (default), always, never

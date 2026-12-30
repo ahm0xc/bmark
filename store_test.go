@@ -6,7 +6,7 @@ func TestSearch(t *testing.T) {
 	s := &Store{Bookmarks: []Bookmark{
 		{ID: 1, URL: "https://go.dev/doc", Title: "The Go Programming Language"},
 		{ID: 2, URL: "https://chainos.run", Title: "ChainOS", Description: "Workflow automation, self-hosted"},
-		{ID: 3, URL: "https://github.com/golang/go"},
+		{ID: 3, URL: "https://github.com/golang/go", Note: "compiler source"},
 	}}
 	tests := []struct {
 		query string
@@ -15,6 +15,7 @@ func TestSearch(t *testing.T) {
 		{"go", []int{1, 3}},          // title and URL
 		{"WORKFLOW", []int{2}},       // case is ignored
 		{"hosted chainos", []int{2}}, // every word, any order, any field
+		{"compiler", []int{3}},       // the note
 		{"go workflow", nil},         // no bookmark has both
 		{"  programming   language ", []int{1}},
 	}

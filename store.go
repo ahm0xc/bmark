@@ -18,6 +18,7 @@ type Bookmark struct {
 	URL         string    `json:"url"`
 	Title       string    `json:"title,omitempty"`
 	Description string    `json:"description,omitempty"`
+	Note        string    `json:"note,omitempty"` // the user's own words
 	AddedAt     time.Time `json:"added_at"`
 }
 
@@ -116,7 +117,7 @@ func (s *Store) Get(target string) (Bookmark, error) {
 }
 
 // Search returns the bookmarks that contain every word of query in their
-// title, description or URL, ignoring case, in the order they were added.
+// title, description, note or URL, ignoring case, in the order they were added.
 func (s *Store) Search(query string) []Bookmark {
 	words := strings.Fields(strings.ToLower(query))
 	var out []Bookmark
@@ -130,7 +131,7 @@ func (s *Store) Search(query string) []Bookmark {
 
 // searchText is the text of a bookmark that Search looks through.
 func (b Bookmark) searchText() string {
-	return b.Title + "\n" + b.Description + "\n" + b.URL
+	return b.Title + "\n" + b.Description + "\n" + b.Note + "\n" + b.URL
 }
 
 func containsAll(text string, words []string) bool {
@@ -140,6 +141,16 @@ func containsAll(text string, words []string) bool {
 		}
 	}
 	return true
+}
+
+// SetNote replaces a bookmark's note; an empty note removes it.
+func (s *Store) SetNote(target, note string) (Bookmark, error) {
+	i, err := s.find(target)
+	if err != nil {
+		return Bookmark{}, err
+	}
+	s.Bookmarks[i].Note = strings.TrimSpace(note)
+	return s.Bookmarks[i], nil
 }
 
 func (s *Store) Remove(target string) (Bookmark, error) {

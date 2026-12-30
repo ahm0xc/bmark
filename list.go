@@ -78,6 +78,9 @@ func printDetail(w io.Writer, b Bookmark, now time.Time, color bool) {
 	if b.Description != "" {
 		fmt.Fprintf(w, "\n%s\n", b.Description)
 	}
+	if b.Note != "" {
+		fmt.Fprintf(w, "\nNote: %s\n", b.Note)
+	}
 	fmt.Fprintf(w, "\nAdded %s (%s)\n", b.AddedAt.Local().Format("2 Jan 2006 15:04"), age(now, b.AddedAt))
 }
 
