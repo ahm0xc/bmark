@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -14,6 +15,7 @@ Usage:
   bmark rm <id|url>        remove a bookmark by its id or URL (also: remove)
   bmark list               show saved bookmarks as a table (also: ls)
       --color[=WHEN]       color the table: auto (default), always, never
+      --json               print the bookmarks as a JSON array instead
   bmark show <id|url>      show one bookmark in full
   bmark config             show settings
   bmark config auto-meta on|off
@@ -97,9 +99,18 @@ func run(args []string) error {
 		fmt.Printf("Removed [%d] %s\n", b.ID, b.URL)
 
 	case "list", "ls":
-		when, err := colorFlag(rest)
+		when, asJSON, err := listFlags(rest)
 		if err != nil {
 			return err
+		}
+		if asJSON {
+			bs := store.Bookmarks
+			if bs == nil {
+				bs = []Bookmark{} // print [] rather than null
+			}
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			return enc.Encode(bs)
 		}
 		if len(store.Bookmarks) == 0 {
 			fmt.Println("No bookmarks yet. Add one with: bmark add <url>")
@@ -138,13 +149,16 @@ func printMeta(indent string, b Bookmark) {
 	}
 }
 
-// colorFlag parses the list command's arguments: --color, --color=WHEN or
-// --color WHEN, where WHEN is auto, always or never. Bare --color means always.
-func colorFlag(args []string) (string, error) {
-	when := "auto"
+// listFlags parses the list command's arguments: --json, and --color,
+// --color=WHEN or --color WHEN, where WHEN is auto, always or never.
+// Bare --color means always.
+func listFlags(args []string) (when string, asJSON bool, err error) {
+	when = "auto"
 	for i := 0; i < len(args); i++ {
 		a := strings.TrimPrefix(args[i], "-") // accept -color and --color
 		switch {
+		case a == "-json":
+			asJSON = true
 		case a == "-color":
 			when = "always"
 			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
@@ -154,12 +168,12 @@ func colorFlag(args []string) (string, error) {
 		case strings.HasPrefix(a, "-color="):
 			when = strings.TrimPrefix(a, "-color=")
 		default:
-			return "", fmt.Errorf("usage: bmark list [--color[=auto|always|never]]")
+			return "", false, fmt.Errorf("usage: bmark list [--json] [--color[=auto|always|never]]")
 		}
 	}
 	switch when {
 	case "auto", "always", "never":
-		return when, nil
+		return when, asJSON, nil
 	}
-	return "", fmt.Errorf("--color must be auto, always or never, not %q", when)
+	return "", false, fmt.Errorf("--color must be auto, always or never, not %q", when)
 }
