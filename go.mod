@@ -1,4 +1,4 @@
-module bmark
+module github.com/ahm0xc/bmark
 
 go 1.27.5
 

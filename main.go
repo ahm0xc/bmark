@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// version is overridden at release time with -ldflags "-X main.version=...".
+var version = "dev"
+
 const usage = `bmark - save bookmarks locally
 
 Usage:
@@ -21,6 +24,7 @@ Usage:
   bmark config auto-meta on|off
                            fetch each new bookmark's title and description
                            from its page when adding (default: on)
+  bmark version            print the version
 `
 
 func main() {
@@ -40,6 +44,9 @@ func run(args []string) error {
 	switch cmd {
 	case "help", "-h", "--help":
 		fmt.Print(usage)
+		return nil
+	case "version", "-v", "--version":
+		fmt.Println("bmark", version)
 		return nil
 	case "add", "remove", "rm", "list", "ls", "show", "config":
 	default:

@@ -19,18 +19,23 @@ ID  TITLE                                          DOMAIN       ADDED
 
 ## Install
 
-You need [Go](https://go.dev/dl/) 1.27 or newer. From a copy of this
-repository:
+With [Homebrew](https://brew.sh) on macOS or Linux:
 
 ```sh
-go install .
+brew install ahm0xc/tap/bmark
 ```
 
-This puts a `bmark` binary in `~/go/bin`. Make sure that directory is on
-your `PATH`, then check it works:
+Or with [Go](https://go.dev/dl/) 1.27 or newer, which puts the binary in
+`~/go/bin` (make sure that directory is on your `PATH`):
 
 ```sh
-bmark help
+go install github.com/ahm0xc/bmark@latest
+```
+
+Then check it works:
+
+```sh
+bmark --version
 ```
 
 ## Usage
@@ -153,6 +158,7 @@ bmark list                    show saved bookmarks as a table (also: ls)
 bmark show <id|url>           show one bookmark in full
 bmark config                  show settings
 bmark config auto-meta on|off
+bmark version                 print the version
 bmark help                    show usage
 ```
 
@@ -162,3 +168,7 @@ bmark help                    show usage
 go build -o bmark .    # build
 go test ./...          # run the tests
 ```
+
+## License
+
+[MIT](LICENSE)
